@@ -116,6 +116,7 @@
   let hold = false;          // busy visiting something: do not chase the cursor
   let heroInView = true;
   let gazeAt = null;         // a fixed point to look at (the input while someone types)
+  let sendGaze = false;      // gazeAt is the send button, while the eyes invite the visitor to send
 
   const mood = (m) => { mascot.dataset.mood = m; };
   const following = () => mascot.parentElement === cursorHost;
@@ -316,6 +317,7 @@
   }
   function rest() {
     hold = false;
+    if (sendGaze) { sendGaze = false; gazeAt = null; }
     mood('calm');
     if (toCursor()) return;
     // touch or reduced motion: back above the headline when it is on screen, otherwise stay put
@@ -712,14 +714,18 @@
   }
 
   // a scripted question types itself into the bar, then is sent
-  async function ask(q) {
+  async function ask(q, invite = false) {
     bar.classList.remove('is-empty');
     for (let i = 1; i <= q.length; i++) {
       if (skipShow) { barText.textContent = ''; bar.classList.add('is-empty'); return false; }
       barText.textContent = q.slice(0, i);
       await wait(62);
     }
-    await wait(650);
+    if (invite) {
+      if (!(await waitForSend(q))) { barText.textContent = ''; bar.classList.add('is-empty'); return false; }
+    } else {
+      await wait(650);
+    }
     barSend.animate([{ transform: 'scale(1)' }, { transform: 'scale(0.82)' }, { transform: 'scale(1)' }], { duration: 360, easing: 'ease-out' });
     const from = wordsAt(barText);
     barText.textContent = '';
@@ -727,6 +733,41 @@
     addMine(q, from);
     await wait(reduce ? 350 : 800);   // let it land before Guido starts answering
     return true;
+  }
+
+  /* The second question waits in the bar instead of sending itself: the send button pulses and, once the eyes have
+     said their last line, they sit just above the button, look at it and say "Or send this message to find out more".
+     Sending it carries the show on; clicking anywhere else on the bar skips to asking your own question, as before. */
+  let inviting = null;   // settles the waiting question: true when the visitor sends it, false when the show is skipped
+  const barPeek = bar.querySelector('.bar__peek');
+  function waitForSend(q) {
+    bar.classList.add('is-inviting');
+    barSend.setAttribute('aria-label', `Send \u201c${q}\u201d`);
+    return new Promise((resolve) => {
+      inviting = (sent) => {
+        inviting = null;
+        bar.classList.remove('is-inviting');
+        barSend.setAttribute('aria-label', 'Skip to asking your own question');
+        if (sendGaze) endVisit();   // the eyes were waiting by the button: back to the cursor
+        resolve(sent);
+      };
+      pointToSend();
+    });
+  }
+  function pointToSend() {
+    if (!inviting || !barPeek) return;
+    if (hold || !heroInView || !mascot.classList.contains('is-ready')) { setTimeout(pointToSend, 300); return; }
+    hold = true;
+    visit = { el: null, at: performance.now() };   // gives way like any visit: on a scroll or a move after two seconds
+    place(barPeek);
+    const r = barSend.getBoundingClientRect();
+    gazeAt = { x: r.left + r.width / 2, y: r.top + r.height / 2 };   // looking down at the button
+    sendGaze = true;
+    mood('happy');
+    hop();
+    speak(brain.teasers.send, 'send');
+    clearTimeout(visitTimer);
+    visitTimer = setTimeout(() => { visit = null; if (!nextVisit()) rest(); }, 5200);
   }
 
   // Guido's messages go out one at a time, in order
@@ -758,7 +799,10 @@
 
   bar.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (!isLive) { skipShow = true; return; }   // pressing send during the show: skip to asking
+    if (!isLive) {   // during the show: send the waiting question, or else skip to asking
+      if (inviting) inviting(true); else skipShow = true;
+      return;
+    }
     const q = barInput.value.trim();
     if (!q) { barInput.focus(); return; }
     const from = wordsAt(barInput);
@@ -775,7 +819,11 @@
     });
   });
   // clicking the bar during the show also skips to asking
-  bar.addEventListener('pointerdown', () => { if (!isLive) skipShow = true; });
+  bar.addEventListener('pointerdown', (e) => {
+    if (isLive || (inviting && e.target.closest('.bar__send'))) return;   // the send button sends the waiting question
+    skipShow = true;
+    if (inviting) inviting(false);
+  });
 
   // while someone types, the eyes look at what they are writing
   let typingTimer = 0;
@@ -793,7 +841,7 @@
     for (const [i, item] of brain.script.entries()) {
       await pause(i === 0 ? 400 : 3200);   // the first question starts almost as soon as the bar is open
       if (skipShow) break;
-      if (!(await ask(item.q))) break;
+      if (!(await ask(item.q, i === 1))) break;   // the second question waits for the visitor to send it
       await guidoSays(item.say, item.attach, { q: item.q, mark: item.mark });
       if (i === 0) arrive(!skipShow);   // the first answer is done: the showreel rises and the eyes point to it
       if (skipShow) break;

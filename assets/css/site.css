@@ -435,6 +435,17 @@ h1, h2, h3, p, figure { margin: 0; }
   to { clip-path: inset(0 0 round var(--bar-r)); }
 }
 @keyframes send-home { from { transform: translateX(calc(-1 * (var(--chat-w) / 2 - 9px - var(--send-w) / 2))); } }
+/* during the opening show the second question waits in the bar: the send button pulses until the visitor sends it,
+   and the eyes sit just above it, looking at it */
+.bar.is-inviting .bar__send { cursor: pointer; animation: invite 1.8s var(--ease-out) infinite; }
+@media (hover: hover) and (pointer: fine) { .bar.is-inviting .bar__send:hover { background: var(--chip-ink); } }
+@keyframes invite {
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 50%, transparent); scale: 1; }
+  25%  { scale: 1.08; }
+  60%  { scale: 1; }
+  70%, 100% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent) 0%, transparent); scale: 1; }
+}
+.bar__peek { position: absolute; right: 12px; top: -38px; width: 34px; height: 32px; pointer-events: none; }
 
 /* ---------- Light stage ---------- */
 .stage { position: relative; z-index: 3; margin-top: -40px; background: var(--paper); color: var(--text); border-radius: 40px; box-shadow: 0 -1px 0 rgb(18 19 22 / 0.06); }

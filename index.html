@@ -9,7 +9,7 @@
 <link rel="icon" href="assets/img/favicon.png">
 <link rel="preload" href="assets/fonts/avenir-heavy.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="assets/fonts/avenir-book.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=202611272328">
+<link rel="stylesheet" href="assets/css/site.css?v=202611272342">
 <script>
   (function (d) {
     d.classList.add('js');
@@ -80,6 +80,8 @@
         <label class="sr-only" for="bar-input">Ask Guido about his work</label>
         <input class="bar__input" id="bar-input" type="text" maxlength="200" enterkeyhint="send" placeholder="Ask me anything about my work" hidden>
         <button class="bar__send" id="bar-send" type="submit" aria-label="Send" disabled><svg class="icon" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+        <!-- where the eyes sit, just above the send button, when they invite the visitor to send the waiting question -->
+        <span class="bar__peek" data-host="hero" aria-hidden="true"></span>
       </form>
       <p class="sr-only" id="chat-live" aria-live="polite"></p>
     </div>
@@ -196,7 +198,7 @@
 <div class="say" id="say" aria-hidden="true"></div>
 
 <!-- if a script fails to load, drop the "js" class so nothing stays hidden waiting for it -->
-<script src="assets/js/brain.js?v=202611272328" defer onerror="document.documentElement.classList.remove('js')"></script>
-<script src="assets/js/site.js?v=202611272328" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="assets/js/brain.js?v=202611272342" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="assets/js/site.js?v=202611272342" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

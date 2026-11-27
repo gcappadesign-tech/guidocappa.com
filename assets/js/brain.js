@@ -288,6 +288,7 @@
     teasers: {
       reel: 'One minute of my recent work.',
       below: 'Scroll down to see my recent work \u2193',
+      send: 'Or send this message to find out more',
       gopuff: 'This one reached 50M+ users. Want to see how?',
       ava: 'Game completion went up over 3x here.',
       play: 'This redesign doubled daily social interactions.',
