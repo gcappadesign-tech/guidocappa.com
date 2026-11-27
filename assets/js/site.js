@@ -187,10 +187,12 @@
     const h = say.offsetHeight;
     const last = say.lastElementChild.offsetHeight;
     say.classList.toggle('is-away', r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw);
-    const left = r.right + 10 + w <= vw - 12;
-    say.classList.toggle('is-left', !left);
-    const x = Math.min(Math.max(left ? r.right + 10 : r.left - 10 - w, 12), vw - 12 - w);
-    const y = Math.min(Math.max(r.top + r.height / 2 + last / 2 - h, 12), vh - 12 - h);
+    const right = r.right + 10 + w <= vw - 12;
+    const above = !right && r.left - 10 - w < 12;   // no room on either side (a narrow screen): the lines go above the eyes
+    say.classList.toggle('is-left', !right && !above);
+    const clampX = (x) => Math.min(Math.max(x, 12), vw - 12 - w);
+    const x = clampX(above ? r.left + r.width / 2 - w / 2 : right ? r.right + 10 : r.left - 10 - w);
+    const y = above ? Math.max(r.top - 8 - h, 12) : Math.min(Math.max(r.top + r.height / 2 + last / 2 - h, 12), vh - 12 - h);
     say.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
     sayRaf = requestAnimationFrame(placeSay);
   }
@@ -383,11 +385,53 @@
   if (!reduce) {
     const vio = new IntersectionObserver((entries) => {
       entries.forEach((e) => { if (e.isIntersecting) inView.add(e.target); else inView.delete(e.target); });
-      if (visit && !inView.has(visit.el)) endVisit();
+      if (visit && visit.el && !inView.has(visit.el)) endVisit();
       if (performance.now() - lastScroll > 450) tryVisit();
     }, { rootMargin: '-20% 0px -20% 0px', threshold: 0.35 });
     stops.forEach((s) => vio.observe(s));
   }
+
+  /* ---------- The showreel arrives ----------
+     After Guido's first answer the hero lifts and the showreel rises into view at the bottom of the screen (CSS, on
+     .is-arrived); the eyes hop down, peek over its top edge and point the way. Once per visit. Scrolling, or skipping
+     the show, brings the showreel at once; with reduced motion it is simply there. */
+  const reelPeek = document.querySelector('.reel__peek');
+  const scrolledAway = () => window.scrollY > 40;
+  let arrived = false;
+  function arrive(withEyes) {
+    if (arrived) return;
+    arrived = true;
+    root.classList.add('is-arrived');
+    if (withEyes && !reduce && reelPeek) setTimeout(pointDown, 1400);   // once the showreel has risen
+  }
+  function pointDown() {
+    if (hold || scrolledAway() || !mascot.classList.contains('is-ready')) return;
+    hold = true;
+    visit = { el: null, at: performance.now() };   // gives way like any visit: on a scroll or a move after two seconds
+    place(reelPeek);
+    mood('happy');
+    hop();
+    speak(brain.teasers.below, 'below');
+    clearTimeout(visitTimer);
+    visitTimer = setTimeout(() => { visit = null; if (!nextVisit()) rest(); }, 4800);
+  }
+  if (reduce || scrolledAway() || location.hash) arrive(false);
+  setTimeout(() => arrive(true), 22000);   // in case the first answer is held up
+  // the first time the visitor scrolls down the page: arrive at once, and the eyes give a happy blink, "yes, that way"
+  let cheered = false;
+  let lastY = window.scrollY;
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    if (y > 8) arrive(false);
+    if (!cheered && !reduce && y > lastY + 2 && y > 24) {
+      cheered = true;
+      const was = mascot.dataset.mood;   // thinking, or sparkling on a visit: back to that after the blink
+      mood('happy');
+      hop();
+      setTimeout(() => { if (mascot.dataset.mood === 'happy') mood(was === 'happy' ? 'calm' : was); }, 900);
+    }
+    lastY = y;
+  }, { passive: true });
 
   // later, resting the cursor on one repeats its line beside the cursor
   if (canHover && !reduce) {
@@ -433,7 +477,8 @@
   const chatInner = scroller.firstElementChild;
   const lift = { intro: 0, log: 0 };   // how far the headline and the messages still are from their places, in px
   let lastH = logInner.offsetHeight;
-  const restY = () => intro.getBoundingClientRect().top - lift.intro;   // where the headline sits once settled
+  // where the headline sits once settled, measured inside the chat (so lifting the whole hero does not count as growth)
+  const restY = () => intro.getBoundingClientRect().top - scroller.getBoundingClientRect().top - lift.intro;
   let introY = restY();
   let glideRaf = 0;
   let glideT = 0;
@@ -483,7 +528,8 @@
   }
 
   const icon = (id) => `<svg class="icon" aria-hidden="true"><use href="#i-${id}"/></svg>`;
-  const MINI_EYES = '<svg class="msg__eyes" viewBox="0 0 22 20" aria-hidden="true"><rect x="3" y="1" width="5.5" height="9.5" rx="2.75"/><rect x="13.5" y="1" width="5.5" height="9.5" rx="2.75"/><path d="M7 14.5q4 4.2 8 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  // Guido's face beside each answer: the hexagon of the gc logo with the eyes inside
+  const HEX_FACE = '<svg class="msg__face" viewBox="0 0 256 256" aria-hidden="true"><path d="M128 4 236 66v124L128 252 20 190V66Z"/><rect x="84" y="78" width="30" height="52" rx="15"/><rect x="142" y="78" width="30" height="52" rx="15"/></svg>';
   function tile(a, i) {
     const style = ` style="--i:${i}"`;
     if (a.type === 'project') {
@@ -595,7 +641,7 @@
   async function guidoSays(text, attach = [], opts = {}) {
     const fast = () => !!opts.fast || reduce || hurry();
     const m = make('div', 'msg msg--guido');
-    m.innerHTML = MINI_EYES;
+    m.innerHTML = HEX_FACE;
     const body = make('div', 'msg__body');
     m.append(body);
     logInner.append(m);
@@ -631,6 +677,8 @@
       if (!more.innerHTML) more.innerHTML = rest.map(tile).join('');
       cursor.classList.remove('is-on');
       cv.classList.add('is-done');
+      if (!reduce) m.querySelectorAll('.msg__face rect').forEach((e) => e.animate(   // the face blinks: done
+        [{ transform: 'scaleY(1)' }, { transform: 'scaleY(0.1)' }, { transform: 'scaleY(1)' }], { duration: 220, delay: 120, easing: 'ease-in-out' }));
     };
 
     if (fast()) { finish(); return; }
@@ -695,6 +743,7 @@
   function goLive(focus) {
     if (isLive) return;
     isLive = true;
+    arrive(false);
     knowledge();   // start loading now so the first answer is quick
     bar.classList.remove('is-show');
     bar.classList.add('is-live');
@@ -746,6 +795,7 @@
       if (skipShow) break;
       if (!(await ask(item.q))) break;
       await guidoSays(item.say, item.attach, { q: item.q, mark: item.mark });
+      if (i === 0) arrive(!skipShow);   // the first answer is done: the showreel rises and the eyes point to it
       if (skipShow) break;
     }
     goLive(skipShow);

@@ -9,7 +9,7 @@
 <link rel="icon" href="assets/img/favicon.png">
 <link rel="preload" href="assets/fonts/avenir-heavy.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="assets/fonts/avenir-book.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=202611161654">
+<link rel="stylesheet" href="assets/css/site.css?v=202611272328">
 <script>
   (function (d) {
     d.classList.add('js');
@@ -87,12 +87,14 @@
 </section>
 
 <main class="stage">
-  <figure class="reel" data-tease="reel">
+  <figure class="reel" id="showreel" data-tease="reel">
     <div class="reel__frame" data-host="dark">
       <video muted loop playsinline preload="metadata" poster="assets/video/go-promo-poster.jpg" aria-label="Showreel of recent product work">
         <source src="assets/video/go-promo.mp4" type="video/mp4">
       </video>
     </div>
+    <!-- where Guido's eyes peek over the showreel's top edge to point the way down -->
+    <div class="reel__peek" data-host="hero" aria-hidden="true"></div>
     <figcaption class="reel__bar">
       <span><strong>Showreel</strong>One minute of recent work</span>
       <button class="reel__toggle" id="reel-toggle" type="button">Pause</button>
@@ -194,7 +196,7 @@
 <div class="say" id="say" aria-hidden="true"></div>
 
 <!-- if a script fails to load, drop the "js" class so nothing stays hidden waiting for it -->
-<script src="assets/js/brain.js?v=202611161654" defer onerror="document.documentElement.classList.remove('js')"></script>
-<script src="assets/js/site.js?v=202611161654" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="assets/js/brain.js?v=202611272328" defer onerror="document.documentElement.classList.remove('js')"></script>
+<script src="assets/js/site.js?v=202611272328" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>
